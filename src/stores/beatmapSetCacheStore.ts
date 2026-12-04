@@ -71,9 +71,16 @@ const useBeatmapSetCacheStoreBase = create<BeatmapSetCacheState>()(
 
         // If not cached, download it
         if (!beatmapSetFile) {
-          let apiUrl: string;
-          if (beatmapProvider !== "Custom") {
-            apiUrl = BEATMAP_API_PROVIDERS[beatmapProvider].replace(
+          let downloadUrl: string;
+
+          if (proxyBeatmapDownloads) {
+            // The server picks the mirror
+            downloadUrl = queryString.stringifyUrl({
+              url: "/api/downloadBeatmap",
+              query: { setId: beatmapSetId },
+            });
+          } else if (beatmapProvider !== "Custom") {
+            downloadUrl = BEATMAP_API_PROVIDERS[beatmapProvider].replace(
               "$setId",
               beatmapSetId.toString(),
             );
@@ -82,27 +89,26 @@ const useBeatmapSetCacheStoreBase = create<BeatmapSetCacheState>()(
               throw new Error("Custom beatmap provider URL is missing $setId.");
             }
 
-            apiUrl = customBeatmapProvider.replace(
+            downloadUrl = customBeatmapProvider.replace(
               "$setId",
               beatmapSetId.toString(),
             );
           }
 
-          const destinationUrl = queryString.stringifyUrl({
-            url: apiUrl,
-          });
-
-          const url = queryString.stringifyUrl({
-            url: "/api/downloadBeatmap",
-            query: { destinationUrl },
-          });
-
-          const response = await fetch(
-            proxyBeatmapDownloads ? url : destinationUrl,
-            { method: "GET" },
-          );
+          const response = await fetch(downloadUrl, { method: "GET" });
 
           if (!response.ok || !response.body) {
+            if (proxyBeatmapDownloads) {
+              // The proxy already tried every mirror and explains what went wrong
+              const body = (await response.json().catch(() => null)) as {
+                error?: string;
+              } | null;
+              throw new Error(
+                body?.error ||
+                  "The download proxy ran into an error, try again later or turn off Proxy Downloads in the settings.",
+              );
+            }
+
             const retryAfter = response.headers.get("Retry-After");
 
             const statusErrorMessages: Record<number, string> = {
@@ -132,7 +138,9 @@ const useBeatmapSetCacheStoreBase = create<BeatmapSetCacheState>()(
             if (done) break;
             chunks.push(value);
             receivedLength += value.length;
-            setDownloadPercent((receivedLength / contentLength) * 100);
+            if (contentLength > 0) {
+              setDownloadPercent((receivedLength / contentLength) * 100);
+            }
           }
 
           beatmapSetFile = new Blob(chunks as BlobPart[]);

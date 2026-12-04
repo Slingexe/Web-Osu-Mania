@@ -13,11 +13,15 @@ import {
   BEATMAP_COVER_PROVIDERS,
   useSettingsStore,
 } from "@/stores/settingsStore";
+import { useState } from "react";
 import FilterableList from "../filterableList";
 import type { SettingsSectionProps } from "../settingsTab";
+import ProxyDownloadsDialog from "./proxyDownloadsDialog";
 
 const SourcesSettings = ({ title, searchQuery }: SettingsSectionProps) => {
   const beatmapProvider = useSettingsStore.use.beatmapProvider();
+  const proxyBeatmapDownloads = useSettingsStore.use.proxyBeatmapDownloads();
+  const [isProxyDialogOpen, setIsProxyDialogOpen] = useState(false);
   const audioPreviewProvider = useSettingsStore.use.audioPreviewProvider();
   const beatmapCoverProvider = useSettingsStore.use.beatmapCoverProvider();
   const setSettings = useSettingsStore.use.setSettings();
@@ -33,13 +37,21 @@ const SourcesSettings = ({ title, searchQuery }: SettingsSectionProps) => {
             <SelectInput
               label={label}
               settingPath="beatmapProvider"
+              disabled={proxyBeatmapDownloads}
               onValueChange={(newBeatmapProvider: string) =>
                 setSettings((draft) => {
                   draft.beatmapProvider = newBeatmapProvider as BeatmapProvider;
                 })
               }
               description={
-                beatmapProvider === "SayoBot" ? (
+                proxyBeatmapDownloads ? (
+                  <span className="text-orange-400">
+                    Proxy Downloads is on, so this website&apos;s server picks
+                    the mirror and switches to another one if a mirror is rate
+                    limiting it or is down. Turn off Proxy Downloads to choose a
+                    provider yourself.
+                  </span>
+                ) : beatmapProvider === "SayoBot" ? (
                   <span className="text-orange-400">
                     There may be parsing errors when downloading maps from
                     SayoBot. If this happens, try switching to a different
@@ -67,7 +79,7 @@ const SourcesSettings = ({ title, searchQuery }: SettingsSectionProps) => {
         {
           label: "Custom Beatmap Provider",
           render: ({ label }) => {
-            if (beatmapProvider !== "Custom") {
+            if (beatmapProvider !== "Custom" || proxyBeatmapDownloads) {
               return null;
             }
 
@@ -208,23 +220,37 @@ const SourcesSettings = ({ title, searchQuery }: SettingsSectionProps) => {
         {
           label: "Proxy Downloads",
           render: ({ label }) => (
-            <SwitchInput
-              label={label}
-              settingPath="proxyBeatmapDownloads"
-              onCheckedChange={(checked) => {
-                setSettings((draft) => {
-                  draft.proxyBeatmapDownloads = checked;
-                });
-              }}
-              description={
-                <span>
-                  If the beatmap providers are blocked on your network, bypass
-                  it by proxying beatmap downloads through this website's
-                  server. ONLY ENABLE IF YOU HAVE TO; may result in delayed
-                  downloads or rate limiting.
-                </span>
-              }
-            />
+            <>
+              <SwitchInput
+                label={label}
+                settingPath="proxyBeatmapDownloads"
+                onCheckedChange={(checked) => {
+                  // Turning it on changes other settings, so confirm first
+                  if (checked) {
+                    setIsProxyDialogOpen(true);
+                    return;
+                  }
+
+                  setSettings((draft) => {
+                    draft.proxyBeatmapDownloads = false;
+                  });
+                }}
+                description={
+                  <span>
+                    If the beatmap providers are blocked on your network, bypass
+                    it by proxying beatmap downloads through this website&apos;s
+                    server. ONLY ENABLE IF YOU HAVE TO; may result in delayed
+                    downloads or rate limiting. While this is on, the server
+                    chooses the beatmap provider, and downloaded beatmaps are
+                    saved in your browser (IndexedDB cache).
+                  </span>
+                }
+              />
+              <ProxyDownloadsDialog
+                open={isProxyDialogOpen}
+                onOpenChange={setIsProxyDialogOpen}
+              />
+            </>
           ),
         },
       ]}

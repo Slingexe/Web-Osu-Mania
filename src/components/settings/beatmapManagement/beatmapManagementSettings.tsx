@@ -12,6 +12,7 @@ const BeatmapManagementSettings = ({
   searchQuery,
 }: SettingsSectionProps) => {
   const setSettings = useSettingsStore.use.setSettings();
+  const proxyBeatmapDownloads = useSettingsStore.use.proxyBeatmapDownloads();
   const idbUsage = useBeatmapSetCacheStore.use.idbUsage();
   const clearIdbCache = useBeatmapSetCacheStore.use.clearIdbCache();
 
@@ -45,6 +46,8 @@ const BeatmapManagementSettings = ({
             <SwitchInput
               label={label}
               settingPath="storeDownloadedBeatmaps"
+              disabled={proxyBeatmapDownloads}
+              hideReset={proxyBeatmapDownloads}
               onCheckedChange={async (checked) => {
                 setSettings((draft) => {
                   draft.storeDownloadedBeatmaps = checked;
@@ -61,6 +64,13 @@ const BeatmapManagementSettings = ({
                   downloaded beatmaps will be stored in the browser across
                   visits. View stored beatmaps by selecting the{" "}
                   <HardDrive className="inline size-5" /> Stored category.
+                  {proxyBeatmapDownloads && (
+                    <span className="mt-1 block text-orange-400">
+                      Required while Proxy Downloads is on, so the server
+                      doesn&apos;t download the same beatmaps again on every
+                      visit. Turn off Proxy Downloads to change this.
+                    </span>
+                  )}
                 </span>
               }
             />

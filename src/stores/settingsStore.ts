@@ -5,15 +5,11 @@ import { create } from "zustand";
 import { combine, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
-export const BEATMAP_API_PROVIDERS = {
-  "Mino (catboy.best)": "https://catboy.best/d/$setId",
-  NeriNyan: "https://api.nerinyan.moe/d/$setId",
-  SayoBot: "https://dl.sayobot.cn/beatmaps/download/$setId",
-  "osu.direct": "https://osu.direct/api/d/$setId",
-  Nekoha: "https://mirror.nekoha.moe/api4/download/$setId",
-} as const;
+import type { BeatmapApiProvider } from "@/lib/beatmapProviders";
 
-export type BeatmapProvider = keyof typeof BEATMAP_API_PROVIDERS | "Custom";
+export { BEATMAP_API_PROVIDERS } from "@/lib/beatmapProviders";
+
+export type BeatmapProvider = BeatmapApiProvider | "Custom";
 
 export const AUDIO_PREVIEW_PROVIDERS = {
   "Official osu!": "https://b.ppy.sh/preview/$setId.mp3",
@@ -686,6 +682,12 @@ function fillCallback(settings: Settings) {
     ...defaultSettings,
     ...settings,
   };
+
+  // Proxied downloads require the IndexedDB cache so the same set isn't
+  // fetched through the server again on every visit
+  if (filledSettings.proxyBeatmapDownloads) {
+    filledSettings.storeDownloadedBeatmaps = true;
+  }
 
   filledSettings.touch = {
     ...defaultSettings.touch,
