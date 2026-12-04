@@ -43,17 +43,7 @@ https://github.com/user-attachments/assets/c449893b-ea35-41b7-88c2-63e77d7b0a44
 
 ## Development
 
-- Add a `.env` to the project's root:
-
-```
-# Get these values by following these instructions: https://osu.ppy.sh/docs/index.html#registering-an-oauth-application
-OSU_API_CLIENT_ID=
-OSU_API_CLIENT_SECRET=
-
-# Ratelimit
-TRUST_CF_CONNECTING_IP=true # Set to false if not behind Cloudflare
-```
-
+- Copy `.env.example` to `.env` to the project's root
 - Install NPM packages with `npm install`
 - Run with `npm run dev`
 - Open in browser at [http://localhost:3000](http://localhost:3000)

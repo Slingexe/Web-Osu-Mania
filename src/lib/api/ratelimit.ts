@@ -7,8 +7,8 @@ type RateLimitOptions = {
 const ipCache = new Map<string, number[]>();
 
 function getClientIp(req: Request): string {
-  const trustCf = process.env.TRUST_CF_CONNECTING_IP === "false";
-
+  const trustCf = process.env.TRUST_CF_CONNECTING_IP === "true";
+  console.log("TrustCf value: "+trustCf)
   const ip =
     (trustCf ? req.headers.get("cf-connecting-ip") : "") ||
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
