@@ -51,9 +51,10 @@ async function startCooldown(
   seconds: number,
   reason: string,
 ) {
-  const expiration = Math.ceil(Date.now() / 1000 + Math.max(seconds, 60));
+  const duration = Math.ceil(Math.max(seconds, 60));
+  const expiration = Math.ceil(Date.now() / 1000) + duration;
   console.warn(
-    `[downloadBeatmap] Skipping ${provider} for ${Math.max(seconds, 60)}s: ${reason}`,
+    `[downloadBeatmap] Skipping ${provider} for ${duration}s: ${reason}`,
   );
   await env.OSU_API.put(cooldownKey(provider), expiration.toString(), {
     expiration,
